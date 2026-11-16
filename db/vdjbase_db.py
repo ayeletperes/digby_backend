@@ -113,7 +113,7 @@ def study_data_db_init(vdjbase_db_path):
             allele_cols = [col['name'] for col in inspector.get_columns('Allele')]
             missing = [(name, decl) for name, decl in (('asc', 'text'), ('asc_inferred', 'boolean'))
                         if name not in allele_cols]
-            if missing:
+            if allele_cols and missing:
                 try:
                     for col_name, decl in missing:
                         sqlite_dbs[species][locus].connection.execute(f'ALTER TABLE Allele ADD COLUMN {col_name} {decl}')

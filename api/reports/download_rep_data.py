@@ -65,7 +65,7 @@ def run(format, species, genomic_datasets, genomic_samples, rep_datasets, rep_sa
                 rows.extend(results)
 
         outfile = make_output_file('csv')
-        with open(outfile, 'w', newline='') as fo:
+        with open(outfile, 'w', newline='', errors='replace') as fo:
             writer = csv.writer(fo, dialect='excel')
             writer.writerow(headers)
             for row in rows:
@@ -126,7 +126,7 @@ def run(format, species, genomic_datasets, genomic_samples, rep_datasets, rep_sa
         rows, headers = find_sequences(params, rep_samples, species, headers)
 
         outfile = make_output_file('csv')
-        with open(outfile, 'w', newline='') as fo:
+        with open(outfile, 'w', newline='', errors='replace') as fo:
             writer = csv.DictWriter(fo, dialect='excel', fieldnames=headers)
             writer.writeheader()
             for row in rows:

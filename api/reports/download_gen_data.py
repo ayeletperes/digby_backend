@@ -40,7 +40,7 @@ def run(format, species, genomic_datasets, genomic_samples, rep_datasets, rep_sa
         rows = find_genomic_samples(attribute_query, species, genomic_datasets, params['filters'])
 
         outfile = make_output_file('csv')
-        with open(outfile, 'w', newline='') as fo:
+        with open(outfile, 'w', newline='', errors='replace') as fo:
             writer = csv.DictWriter(fo, dialect='excel', fieldnames=headers)
             writer.writeheader()
             for row in rows:
@@ -84,7 +84,8 @@ def run(format, species, genomic_datasets, genomic_samples, rep_datasets, rep_sa
                 recs.append(SeqRecord(Seq(seq[seq_name]), id=id, description=''))
 
         outfile = make_output_file('fasta')
-        SeqIO.write(recs, outfile, "fasta")
+        with open(outfile, 'w', errors='replace') as fo:
+            SeqIO.write(recs, fo, "fasta")
         return send_report(outfile, 'fasta', attachment_filename='%s_sequences.fasta' % species)
 
     elif 'Gene info' in params['type']:
@@ -96,7 +97,7 @@ def run(format, species, genomic_datasets, genomic_samples, rep_datasets, rep_sa
                 headers[headers.index(h)] = alias_dict[h]
 
         outfile = make_output_file('csv')
-        with open(outfile, 'w', newline='') as fo:
+        with open(outfile, 'w', newline='', errors='replace') as fo:
             writer = csv.DictWriter(fo, dialect='excel', fieldnames=headers)
             writer.writeheader()
             for row in rows:
