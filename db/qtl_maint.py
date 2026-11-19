@@ -192,7 +192,7 @@ class QtlBuilder:
 
     # --------------------------------------------------------------- loading
 
-    def load_run(self, project=None):
+    def load_run(self, project=None, links=None):
         """Record this study's run, replacing any earlier build of it.
 
         Rebuilding one study must not disturb the others, so the old run's rows
@@ -212,6 +212,8 @@ class QtlBuilder:
         provenance = {k: manifest[k] for k in
                       ('source_run', 'annotation_release', 'locus', 'files')
                       if k in manifest}
+        # the study's article and help page, as the yml states them, for the site to link to
+        provenance.update(links or {})
 
         cur = self.con.execute(
             "INSERT INTO qtl_run (label, generated_at, script, project, config) "
@@ -573,7 +575,7 @@ _DJ_COLS = ['subject_id', 'd_gene', 'j_gene', 'count', 'depth', 'd_total', 'j_to
             'expected', 'enrichment', 'p_d', 'p_j', 'p_j_given_d', 'p_d_given_j']
 
 
-def build(run_dir, species, locus, path, project=None, manifest=None):
+def build(run_dir, species, locus, path, project=None, manifest=None, links=None):
     """Add one study's locus to the database at `path`, returning row counts.
 
     `project` is the study whose cohort this run scanned. It is stated, not
@@ -583,7 +585,7 @@ def build(run_dir, species, locus, path, project=None, manifest=None):
 
     _READ.clear()
     counts = {}
-    builder.load_run(project)
+    builder.load_run(project, links)
     counts['thresholds'] = builder.load_thresholds()
     counts['usage_associations'] = builder.load_usage_associations()
     counts['variants'] = len(builder.variants)

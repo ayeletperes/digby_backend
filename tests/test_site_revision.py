@@ -101,3 +101,21 @@ class StudyScriptTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class QtlProjectLinkTests(unittest.TestCase):
+    """The article and help links a study's yml gives reach the API, and only web links do."""
+
+    def test_links_reach_available(self):
+        from api.qtl import qtl
+        saved = qtl._catalogue
+        config = '{"source_run": "r1", "article_url": "https://doi.org/10.1/x", "help_url": "javascript:alert(1)"}'
+        qtl._catalogue = {'Human': [
+            {'locus': 'IGK', 'project': 'P1', 'provider': None, 'studies': 1, 'links': qtl._links(config)},
+            {'locus': 'IGL', 'project': 'P1', 'provider': None, 'studies': 1, 'links': {}},
+            {'locus': 'IGK', 'project': 'P2', 'provider': None, 'studies': 1, 'links': qtl._links(None)},
+        ]}
+        try:
+            self.assertEqual(qtl.available()['links'], {'Human': {'P1': {'article_url': 'https://doi.org/10.1/x'}}})
+        finally:
+            qtl._catalogue = saved

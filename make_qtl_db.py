@@ -5,6 +5,8 @@
 Run from the dataset directory, as make_vdjbase_db.py and make_genomic_db.py
 are. A yml file there names the studies to build and where each one's run
 directory is; every study goes into the one db.sqlite3, keyed by its run.
+A study may also give `article_url` and `help_url`, which the site links to
+when that project is chosen.
 """
 
 import os
@@ -49,9 +51,13 @@ def main():
         if not os.path.isfile(manifest):
             sys.exit(f'{project}: no such manifest: {manifest}')
 
+        # optional: the study's article and its help page, linked from the project picker
+        links = {k: studies[project][k] for k in ('article_url', 'help_url')
+                 if studies[project].get(k)}
+
         print(f'{species} {locus} [{project}]:')
         counts = build(run_dir, species, locus, db_file, project=project,
-                       manifest=manifest)
+                       manifest=manifest, links=links)
         for name, value in counts.items():
             print(f'    {name:22} {value:>9,}')
 

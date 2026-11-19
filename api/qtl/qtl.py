@@ -10,6 +10,7 @@ is returned. That is 9,402 points rather than 658,140, and it is the plot people
 actually mean, so no thinning or sampling is needed.
 """
 
+import json
 import math
 
 from flask import request
@@ -60,11 +61,24 @@ def _describe(key, provider):
     except Exception:
         locus = None
     try:
-        projects = [r[0] for r in session.execute('select project from qtl_run order by id')]
+        runs = session.execute('select project, config from qtl_run order by id').fetchall()
     except Exception:
         # built before the table existed; unknown, which is not the same as none
-        projects = []
-    return (locus or key), (projects or [None])
+        runs = []
+    projects = [r[0] for r in runs]
+    links = {r[0]: _links(r[1]) for r in runs}
+    return (locus or key), (projects or [None]), links
+
+
+def _links(config):
+    """The article and help page a run's yml gave, if any."""
+    try:
+        config = json.loads(config or '{}')
+    except ValueError:
+        return {}
+    # only web links: the value is put in an href on the site
+    return {k: config[k] for k in ('article_url', 'help_url')
+            if str(config.get(k) or '').startswith(('https://', 'http://'))}
 
 
 def datasets(species=None):
@@ -76,13 +90,14 @@ def datasets(species=None):
             found = []
             for key in sorted(qtl_dbs[name]):
                 provider = qtl_dbs[name][key]
-                locus, projects = _describe(key, provider)
+                locus, projects, links = _describe(key, provider)
                 if locus in HIDDEN_LOCI:
                     continue
                 # one entry per study the database holds, all sharing its provider
                 for project in projects:
                     found.append({'locus': locus, 'project': project,
-                                  'provider': provider, 'studies': len(projects)})
+                                  'provider': provider, 'studies': len(projects),
+                                  'links': links.get(project) or {}})
             if found:
                 _catalogue[name] = found
     return _catalogue.get(species, []) if species else _catalogue
@@ -143,7 +158,7 @@ def current_project():
 
 def available():
     """Species, projects and loci that have guQTL results and are offered."""
-    ret = {'species': [], 'loci': {}, 'projects': {}, 'datasets': []}
+    ret = {'species': [], 'loci': {}, 'projects': {}, 'links': {}, 'datasets': []}
 
     for species, found in datasets().items():
         ret['species'].append(species)
@@ -151,6 +166,11 @@ def available():
         # '' is a database built before projects were recorded, which is a
         # different statement from a database whose project is known
         ret['projects'][species] = sorted({d['project'] or '' for d in found})
+        # a project's links, from whichever of its loci was built with them
+        ret['links'][species] = {}
+        for d in found:
+            if d['links']:
+                ret['links'][species].setdefault(d['project'] or '', d['links'])
         ret['datasets'] += [{'species': species, 'locus': d['locus'],
                              'project': d['project']}
                             for d in sorted(found, key=lambda d: (d['project'] or '',
